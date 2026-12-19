@@ -169,6 +169,7 @@ test("only exposes the inference, catalog and minimal health routes", async (t) 
     ["GET", "/healthz"],
     ["OPTIONS", "/v1/responses"],
     ["GET", "/v1/responses/extra"],
+    ["GET", "/v1/messages"],
   ]) {
     const response = await fetch(`${fixture.gatewayUrl}${route}`, {
       method,
@@ -411,6 +412,38 @@ test("streams Responses traffic through without buffering", async (t) => {
     input: "hello",
     stream: true,
   });
+});
+
+test("forwards Anthropic Messages traffic with x-api-key auth and protocol headers", async (t) => {
+  const fixture = await createFixture(t);
+  const body = {
+    model: "demo-model",
+    max_tokens: 16,
+    stream: true,
+    messages: [{ role: "user", content: "hello claude" }],
+  };
+  const response = await fetch(`${fixture.gatewayUrl}/v1/messages`, {
+    method: "POST",
+    headers: {
+      "x-api-key": fixture.token,
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "prompt-caching-2024-07-31",
+    },
+    body: JSON.stringify(body),
+  });
+  assert.equal(response.status, 200);
+  await response.json();
+  const upstream = fixture.upstreamRequests[0];
+  assert.equal(upstream.url, "/v1/messages");
+  assert.equal(upstream.headers["anthropic-version"], "2023-06-01");
+  assert.equal(
+    upstream.headers["anthropic-beta"],
+    "prompt-caching-2024-07-31",
+  );
+  assert.equal(upstream.headers["x-api-key"], undefined);
+  assert.equal(upstream.headers.authorization, undefined);
+  assert.deepEqual(JSON.parse(upstream.rawBody.toString("utf8")), body);
 });
 
 test("created keys have an sk-style prefix and only hashes reach configuration", () => {

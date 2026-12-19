@@ -58,5 +58,8 @@ export function buildAuthHeaders(provider, apiKey) {
   if (provider.authType === "raw") {
     return { authorization: apiKey };
   }
+  if (provider.authType === "x-api-key") {
+    return { "x-api-key": apiKey };
+  }
   return { authorization: `Bearer ${apiKey}` };
 }

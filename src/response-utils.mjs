@@ -36,9 +36,19 @@ export function createCaptureTransform(maxBytes) {
 function normalizeUsage(value) {
   if (!value || typeof value !== "object") return undefined;
 
-  const inputTokens = Number(
+  const rawInputTokens = Number(
     value.input_tokens ?? value.prompt_tokens ?? value.input ?? 0,
   );
+  const cacheCreationTokens = Number(
+    value.cache_creation_input_tokens ?? 0,
+  );
+  const cacheReadTokens = Number(value.cache_read_input_tokens ?? 0);
+  // Anthropic reports uncached input_tokens separately from cache tokens.
+  const inputTokens = Number.isFinite(rawInputTokens)
+    ? rawInputTokens +
+      (Number.isFinite(cacheCreationTokens) ? cacheCreationTokens : 0) +
+      (Number.isFinite(cacheReadTokens) ? cacheReadTokens : 0)
+    : rawInputTokens;
   const outputTokens = Number(
     value.output_tokens ?? value.completion_tokens ?? value.output ?? 0,
   );
@@ -48,6 +58,7 @@ function normalizeUsage(value) {
   const cachedTokens = Number(
     value.input_tokens_details?.cached_tokens ??
       value.prompt_tokens_details?.cached_tokens ??
+      value.cache_read_input_tokens ??
       0,
   );
 
@@ -64,6 +75,24 @@ function normalizeUsage(value) {
     outputTokens: Number.isFinite(outputTokens) ? outputTokens : 0,
     totalTokens: Number.isFinite(totalTokens) ? totalTokens : 0,
     cachedTokens: Number.isFinite(cachedTokens) ? cachedTokens : 0,
+  };
+}
+
+function mergeUsage(previous, next) {
+  if (!previous) return next;
+  if (!next) return previous;
+  const inputTokens = Math.max(previous.inputTokens, next.inputTokens);
+  const outputTokens = Math.max(previous.outputTokens, next.outputTokens);
+  const cachedTokens = Math.max(previous.cachedTokens, next.cachedTokens);
+  return {
+    inputTokens,
+    outputTokens,
+    cachedTokens,
+    totalTokens: Math.max(
+      previous.totalTokens,
+      next.totalTokens,
+      inputTokens + outputTokens,
+    ),
   };
 }
 
@@ -93,7 +122,7 @@ export function extractUsage(text, contentType = "") {
       const data = line.slice(5).trim();
       if (!data || data === "[DONE]") continue;
       try {
-        usage = findUsageInObject(JSON.parse(data)) || usage;
+        usage = mergeUsage(usage, findUsageInObject(JSON.parse(data)));
       } catch {
         // A partial trailing event is ignored.
       }

@@ -389,6 +389,20 @@ function renderStats() {
   $("#stat-total").textContent = `累计 ${formatNumber(total.requests)} 次请求`;
 }
 
+function protocolBadge(apiFormat) {
+  if (apiFormat === "chat") return "CHAT";
+  if (apiFormat === "anthropic") return "ANTHROPIC";
+  if (apiFormat === "auto") return "AUTO";
+  return "RESPONSES";
+}
+
+function clientSupportBadge(apiFormat) {
+  if (apiFormat === "auto") return "CODEX + CHAT + CLAUDE";
+  if (apiFormat === "anthropic") return "ANTHROPIC CLIENT";
+  if (apiFormat === "responses") return "CODEX";
+  return "CHAT CLIENT";
+}
+
 function providerCard(provider) {
   const models = provider.models || [];
   const codexCompatible =
@@ -446,19 +460,9 @@ function providerCard(provider) {
           <span class="badge ${provider.enabled ? "good" : "warn"}">${
             provider.enabled ? "ENABLED" : "DISABLED"
           }</span>
-          <span class="badge">${
-            provider.apiFormat === "chat"
-              ? "CHAT"
-              : provider.apiFormat === "auto"
-                ? "AUTO"
-                : "RESPONSES"
-          }</span>
+          <span class="badge">${protocolBadge(provider.apiFormat)}</span>
           <span class="badge ${codexCompatible ? "good" : ""}">${
-            provider.apiFormat === "auto"
-              ? "CODEX + CHAT"
-              : codexCompatible
-                ? "CODEX"
-                : "CHAT CLIENT"
+            clientSupportBadge(provider.apiFormat)
           }</span>
         </div>
       </div>

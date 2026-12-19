@@ -37,9 +37,11 @@ Codex 会话的 `127.0.0.1:8920` 并行升级，不停止旧进程；它仍是�
 
 ## 功能
 
-- OpenAI Responses、Chat Completions 路由，以及「自动自适应」供应商协议：
-  同一供应商同时接受 `/v1/responses` 与 `/v1/chat/completions`，按客户端
-  请求入口转发到上游同名端点（不做协议互转，上游需支持对应端点）
+- OpenAI Responses、Chat Completions、Anthropic Messages 路由，以及「自动自适应」
+  供应商协议：同一供应商同时接受 `/v1/responses`、`/v1/chat/completions`
+  与 `/v1/messages`，按客户端请求入口转发到上游同名端点（不做协议互转，
+  上游需支持对应端点）；Anthropic Messages 支持 `x-api-key` 认证与
+  `anthropic-version` / `anthropic-beta` 请求头
 - 本地 Qwen Responses 兼容层：活跃 goal 回合自动把真实的
   `goals.get_goal/update_goal` schema 以命名空间形式交给 Basalt；
   把特殊 `tool_search` 转成 Qwen 可调用的普通函数并把返回事件还原为

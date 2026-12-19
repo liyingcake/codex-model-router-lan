@@ -52,6 +52,7 @@ const INFERENCE_ROUTES = new Map([
   ["GET /v1/models", { kind: "proxy" }],
   ["POST /v1/responses", { kind: "proxy" }],
   ["POST /v1/chat/completions", { kind: "proxy" }],
+  ["POST /v1/messages", { kind: "proxy" }],
   ["POST /v1/images/generations", { kind: "proxy" }],
   ["POST /v1/images/edits", { kind: "proxy" }],
   ["GET /lan/models.json", { kind: "catalog" }],
@@ -545,4 +546,3 @@ export async function startLanGateway(options = {}) {
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   return { server, discovery, configStore };
 }
-

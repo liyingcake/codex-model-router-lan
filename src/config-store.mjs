@@ -30,6 +30,7 @@ export const MODEL_CAPABILITIES = [
 export const PROVIDER_API_FORMATS = Object.freeze([
   "responses",
   "chat",
+  "anthropic",
   "auto",
 ]);
 
@@ -151,7 +152,9 @@ function normalizeProvider(input) {
   const apiFormat = PROVIDER_API_FORMATS.includes(input?.apiFormat)
     ? input.apiFormat
     : "responses";
-  const authType = ["none", "bearer", "raw"].includes(input?.authType)
+  const authType = ["none", "bearer", "raw", "x-api-key"].includes(
+    input?.authType,
+  )
     ? input.authType
     : "bearer";
   const models = Array.isArray(input?.models)

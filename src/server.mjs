@@ -36,6 +36,7 @@ import {
 import { UsageStore } from "./usage-store.mjs";
 
 const VERSION = "1.2.1";
+const DEFAULT_ANTHROPIC_VERSION = "2023-06-01";
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(MODULE_DIR, "..");
 
@@ -55,6 +56,9 @@ const REQUEST_HEADER_ALLOWLIST = [
   "openai-beta",
   "openai-organization",
   "openai-project",
+  "anthropic-version",
+  "anthropic-beta",
+  "anthropic-dangerous-direct-browser-access",
   "originator",
   "session_id",
   "conversation_id",
@@ -165,13 +169,16 @@ function publicModel(model, created) {
 }
 
 function endpointForFormat(format) {
-  return format === "chat" ? "/chat/completions" : "/responses";
+  if (format === "chat") return "/chat/completions";
+  if (format === "anthropic") return "/messages";
+  return "/responses";
 }
 
 function formatForEndpoint(pathname) {
   const suffix = String(pathname || "").replace(/^\/v1/, "");
   if (suffix === "/chat/completions") return "chat";
   if (suffix === "/responses") return "responses";
+  if (suffix === "/messages") return "anthropic";
   return null;
 }
 
@@ -284,6 +291,22 @@ function modelTestRequest(
         ...(reasoningEffort
           ? { reasoning_effort: reasoningEffort }
           : {}),
+      },
+    };
+  }
+
+  if (format === "anthropic") {
+    return {
+      path: "/messages",
+      body: {
+        model: model.upstreamId,
+        max_tokens: 64,
+        messages: [
+          {
+            role: "user",
+            content: "Reply with exactly ROUTER_TEST_OK.",
+          },
+        ],
       },
     };
   }
@@ -554,7 +577,7 @@ export function createRouterServer(options = {}) {
 
     const formats =
       provider.apiFormat === "auto"
-        ? ["responses", "chat"]
+        ? ["responses", "chat", "anthropic"]
         : [provider.apiFormat];
     const attempts = [];
     let chosen = null;
@@ -563,13 +586,17 @@ export function createRouterServer(options = {}) {
     for (const format of formats) {
       const test = modelTestRequest(provider, model, reasoningEffort, format);
       const requestText = JSON.stringify(test.body);
+      const headers = providerHeaders(provider);
+      if (format === "anthropic" && !headers["anthropic-version"]) {
+        headers["anthropic-version"] = DEFAULT_ANTHROPIC_VERSION;
+      }
       const started = Date.now();
 
       let response;
       try {
         response = await fetchUpstream(`${provider.baseUrl}${test.path}`, {
           method: "POST",
-          headers: providerHeaders(provider),
+          headers,
           body: requestText,
           signal: AbortSignal.timeout(75_000),
         }, proxyUrl);
@@ -942,19 +969,28 @@ export function createRouterServer(options = {}) {
       provider.apiFormat === "auto" ? requestFormat : provider.apiFormat;
     const requiredPath = endpointForFormat(effectiveFormat);
     if (pathname.replace(/^\/v1/, "") !== requiredPath) {
+      const formatLabel =
+        provider.apiFormat === "anthropic"
+          ? "Anthropic Messages"
+          : provider.apiFormat === "responses"
+            ? "Responses"
+            : "Chat Completions";
       return sendJson(res, 409, {
         error: {
           type: "provider_format_mismatch",
           message:
             provider.apiFormat === "chat"
               ? `Model ${model.routeId} uses the Chat Completions provider format. Call /v1/chat/completions, or configure this provider as Responses format for Codex.`
-              : `Model ${model.routeId} uses the Responses provider format. Call /v1/responses.`,
+              : `Model ${model.routeId} uses the ${formatLabel} provider format. Call /v1${requiredPath}.`,
         },
       });
     }
 
     const apiKey = providerKey(provider);
-    if (provider.authType === "bearer" && !apiKey) {
+    if (
+      (provider.authType === "bearer" || provider.authType === "x-api-key") &&
+      !apiKey
+    ) {
       return sendJson(res, 503, {
         error: {
           type: "provider_auth_missing",
@@ -979,6 +1015,9 @@ export function createRouterServer(options = {}) {
     const headers = copyRequestHeaders(req);
     headers["content-type"] = "application/json";
     headers["user-agent"] = `codex-model-router/${VERSION}`;
+    if (effectiveFormat === "anthropic" && !headers["anthropic-version"]) {
+      headers["anthropic-version"] = DEFAULT_ANTHROPIC_VERSION;
+    }
     Object.assign(headers, buildAuthHeaders(provider, apiKey));
 
     events.log("info", `${model.routeId} → ${provider.name}`, {
@@ -1218,7 +1257,10 @@ export function createRouterServer(options = {}) {
     }
 
     const apiKey = providerKey(provider);
-    if (provider.authType === "bearer" && !apiKey) {
+    if (
+      (provider.authType === "bearer" || provider.authType === "x-api-key") &&
+      !apiKey
+    ) {
       return sendJson(res, 503, {
         error: {
           type: "provider_auth_missing",
@@ -1365,7 +1407,7 @@ export function createRouterServer(options = {}) {
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader(
       "access-control-allow-headers",
-      "authorization, content-type, openai-beta, x-admin-token",
+      "authorization, content-type, openai-beta, x-admin-token, x-api-key, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access",
     );
     res.setHeader("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
 
@@ -1399,7 +1441,9 @@ export function createRouterServer(options = {}) {
 
       if (
         req.method === "POST" &&
-        (pathname === "/v1/responses" || pathname === "/v1/chat/completions")
+        (pathname === "/v1/responses" ||
+          pathname === "/v1/chat/completions" ||
+          pathname === "/v1/messages")
       ) {
         await handleProxy(req, res, pathname);
         return;
@@ -1417,6 +1461,7 @@ export function createRouterServer(options = {}) {
       if (
         pathname === "/v1/responses" ||
         pathname === "/v1/chat/completions" ||
+        pathname === "/v1/messages" ||
         pathname === "/v1/images/generations" ||
         pathname === "/v1/images/edits"
       ) {

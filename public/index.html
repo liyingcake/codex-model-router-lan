@@ -278,15 +278,17 @@
             <select id="provider-api-format">
               <option value="responses">OpenAI Responses</option>
               <option value="chat">Chat Completions</option>
+              <option value="anthropic">Anthropic Messages (/v1/messages)</option>
               <option value="auto">自动自适应（按请求入口）</option>
             </select>
-            <small>自动：/v1/responses 走 Responses，/v1/chat/completions 走 Chat Completions（不互转）。</small>
+            <small>自动：按入口用同协议转发（/v1/responses、/v1/chat/completions、/v1/messages），不做协议互转。</small>
           </label>
           <label>
             <span>认证方式</span>
             <select id="provider-auth-type">
               <option value="bearer">Bearer API Key</option>
               <option value="raw">Authorization 原值（不加 Bearer）</option>
+              <option value="x-api-key">x-api-key（Anthropic API Key）</option>
               <option value="none">无认证</option>
             </select>
           </label>

@@ -1129,7 +1129,15 @@ test("rewrites Qwen tool_search SSE into Codex-native tool_search_call events", 
   assert.equal(forwarded.tools[0].name, "tool_search");
 });
 
-async function addProtocolProvider(fixture, { id, apiFormat }) {
+async function addProtocolProvider(
+  fixture,
+  {
+    id,
+    apiFormat,
+    authType = "bearer",
+    apiKey = "protocol-test-secret",
+  },
+) {
   return fetch(`${fixture.baseUrl}/api/providers`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -1138,8 +1146,8 @@ async function addProtocolProvider(fixture, { id, apiFormat }) {
       name: `Provider ${id}`,
       baseUrl: `${fixture.deepseekUrl}/v1`,
       apiFormat,
-      authType: "bearer",
-      apiKey: "protocol-test-secret",
+      authType,
+      apiKey,
       enabled: true,
       models: [
         {
@@ -1159,9 +1167,11 @@ test("auto protocol forwards each client endpoint to the matching upstream proto
   const page = await (await fetch(`${fixture.baseUrl}/`)).text();
   const responsesOption = page.indexOf('<option value="responses">');
   const chatOption = page.indexOf('<option value="chat">');
+  const anthropicOption = page.indexOf('<option value="anthropic">');
   const autoOption = page.indexOf('<option value="auto">');
   assert.ok(responsesOption > 0 && chatOption > responsesOption);
-  assert.ok(autoOption > chatOption, "auto must be the third protocol option");
+  assert.ok(anthropicOption > chatOption);
+  assert.ok(autoOption > anthropicOption, "auto must be the last protocol option");
 
   const created = await addProtocolProvider(fixture, {
     id: "auto-provider",
@@ -1236,7 +1246,33 @@ test("auto protocol forwards each client endpoint to the matching upstream proto
   assert.equal(lastUsage.path, "/v1/chat/completions");
   assert.equal(lastUsage.apiFormat, "chat");
   assert.equal(lastUsage.providerApiFormat, "auto");
-  assert.equal(fixture.requests.length, 2);
+
+  const messagesResponse = await fetch(`${fixture.baseUrl}/v1/messages`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: "auto-provider/model",
+      max_tokens: 32,
+      messages: [{ role: "user", content: "hello from messages" }],
+    }),
+  });
+  assert.equal(messagesResponse.status, 200);
+  await messagesResponse.text();
+  forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.url, "/v1/messages");
+  assert.equal(forwarded.body.model, "auto-model");
+  assert.equal(forwarded.body.max_tokens, 32);
+  assert.deepEqual(forwarded.body.messages, [
+    { role: "user", content: "hello from messages" },
+  ]);
+  lastUsage = fixture.server.routerContext.usage.recent(1).at(-1);
+  assert.equal(lastUsage.path, "/v1/messages");
+  assert.equal(lastUsage.apiFormat, "anthropic");
+  assert.equal(lastUsage.providerApiFormat, "auto");
+  assert.equal(fixture.requests.length, 3);
 
   const tested = await (
     await fetch(`${fixture.baseUrl}/api/providers/auto-provider/test`, {
@@ -1473,4 +1509,230 @@ test("auto protocol keeps Qwen Responses compatibility and leaves chat payloads 
   assert.equal(forwarded.url, "/v1/chat/completions");
   assert.deepEqual(forwarded.body.tools, [toolSearch]);
   assert.deepEqual(forwarded.body.messages, chatBody.messages);
+});
+
+test("anthropic messages provider forwards /v1/messages with x-api-key auth and protocol headers", async (t) => {
+  const fixture = await createFixture(t, async (req, res, provider, body) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: body.model,
+        content: [{ type: "text", text: "CLAUDE_OK" }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 12, output_tokens: 5 },
+      }),
+    );
+  });
+  const created = await addProtocolProvider(fixture, {
+    id: "claude-am",
+    apiFormat: "anthropic",
+    authType: "x-api-key",
+    apiKey: "anthropic-test-secret",
+  });
+  assert.equal(created.status, 201);
+  const createdJson = await created.json();
+  assert.equal(createdJson.provider.apiFormat, "anthropic");
+  assert.equal(createdJson.provider.authType, "x-api-key");
+
+  const page = await (await fetch(`${fixture.baseUrl}/`)).text();
+  assert.match(
+    page,
+    /<option value="anthropic">Anthropic Messages \(\/v1\/messages\)<\/option>/,
+  );
+  assert.match(page, /<option value="x-api-key">/);
+
+  const requestBody = {
+    model: "claude-am/model",
+    max_tokens: 32,
+    messages: [{ role: "user", content: "hello claude" }],
+  };
+  let response = await fetch(`${fixture.baseUrl}/v1/messages`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "prompt-caching-2024-07-31",
+    },
+    body: JSON.stringify(requestBody),
+  });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /CLAUDE_OK/);
+  let forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.url, "/v1/messages");
+  assert.equal(forwarded.body.model, "auto-model");
+  assert.equal(forwarded.body.max_tokens, 32);
+  assert.deepEqual(forwarded.body.messages, requestBody.messages);
+  assert.equal(forwarded.headers["x-api-key"], "anthropic-test-secret");
+  assert.equal(forwarded.headers.authorization, undefined);
+  assert.equal(forwarded.headers["anthropic-version"], "2023-06-01");
+  assert.equal(
+    forwarded.headers["anthropic-beta"],
+    "prompt-caching-2024-07-31",
+  );
+  let usageEntry = fixture.server.routerContext.usage.recent(1).at(-1);
+  assert.equal(usageEntry.apiFormat, "anthropic");
+  assert.equal(usageEntry.tokens.inputTokens, 12);
+  assert.equal(usageEntry.tokens.outputTokens, 5);
+  assert.equal(usageEntry.tokens.totalTokens, 17);
+
+  // A missing anthropic-version is filled with the stable default.
+  response = await fetch(`${fixture.baseUrl}/v1/messages`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(requestBody),
+  });
+  assert.equal(response.status, 200);
+  await response.text();
+  forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.headers["anthropic-version"], "2023-06-01");
+
+  const before = fixture.requests.length;
+  const mismatch = await fetch(`${fixture.baseUrl}/v1/responses`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ model: "claude-am/model", input: "wrong endpoint" }),
+  });
+  assert.equal(mismatch.status, 409);
+  const mismatchBody = await mismatch.json();
+  assert.equal(mismatchBody.error.type, "provider_format_mismatch");
+  assert.match(
+    mismatchBody.error.message,
+    /Anthropic Messages provider format/,
+  );
+  assert.match(mismatchBody.error.message, /\/v1\/messages/);
+  assert.equal(fixture.requests.length, before);
+
+  const listed = (await (await fetch(`${fixture.baseUrl}/v1/models`)).json())
+    .data.find((model) => model.id === "claude-am/model");
+  assert.equal(listed.codex_compatible, false);
+});
+
+test("auto protocol model test can fall back to Anthropic Messages as the third format", async (t) => {
+  const fixture = await createFixture(t, async (req, res, provider, body) => {
+    if (req.url !== "/v1/messages") {
+      res.writeHead(404, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: { message: "unsupported endpoint" } }));
+      return;
+    }
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: body.model,
+        content: [{ type: "text", text: "ROUTER_TEST_OK" }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 11, output_tokens: 4 },
+      }),
+    );
+  });
+  const created = await addProtocolProvider(fixture, {
+    id: "auto-am",
+    apiFormat: "auto",
+  });
+  assert.equal(created.status, 201);
+
+  const result = await (
+    await fetch(`${fixture.baseUrl}/api/providers/auto-am/test`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ routeId: "auto-am/model" }),
+    })
+  ).json();
+  assert.equal(result.ok, true);
+  assert.equal(result.apiFormat, "anthropic");
+  assert.equal(result.status, 200);
+  assert.equal(result.tokens.totalTokens, 15);
+  assert.deepEqual(
+    result.attempts.map((attempt) => attempt.apiFormat),
+    ["responses", "chat", "anthropic"],
+  );
+  assert.deepEqual(
+    result.attempts.map((attempt) => attempt.status),
+    [404, 404, 200],
+  );
+  assert.deepEqual(
+    fixture.requests.map((request) => request.url),
+    ["/v1/responses", "/v1/chat/completions", "/v1/messages"],
+  );
+  const sent = fixture.requests.at(-1);
+  assert.equal(sent.headers["anthropic-version"], "2023-06-01");
+  assert.equal(sent.headers.authorization, "Bearer protocol-test-secret");
+  assert.equal(sent.body.max_tokens, 64);
+  assert.match(JSON.stringify(sent.body.messages), /ROUTER_TEST_OK/);
+});
+
+test("merges Anthropic Messages streaming usage and cache tokens", async (t) => {
+  const fixture = await createFixture(t, async (req, res, provider, body) => {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(
+      `event: message_start\ndata: ${JSON.stringify({
+        type: "message_start",
+        message: {
+          id: "msg_stream",
+          type: "message",
+          role: "assistant",
+          model: body.model,
+          content: [],
+          usage: {
+            input_tokens: 20,
+            cache_creation_input_tokens: 5,
+            cache_read_input_tokens: 10,
+            output_tokens: 1,
+          },
+        },
+      })}\n\n`,
+    );
+    res.write(
+      `event: content_block_delta\ndata: ${JSON.stringify({
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "text_delta", text: "hi" },
+      })}\n\n`,
+    );
+    res.end(
+      `event: message_delta\ndata: ${JSON.stringify({
+        type: "message_delta",
+        delta: { stop_reason: "end_turn", stop_sequence: null },
+        usage: { output_tokens: 7 },
+      })}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n`,
+    );
+  });
+  const created = await addProtocolProvider(fixture, {
+    id: "claude-stream",
+    apiFormat: "anthropic",
+    authType: "x-api-key",
+    apiKey: "anthropic-stream-secret",
+  });
+  assert.equal(created.status, 201);
+
+  const response = await fetch(`${fixture.baseUrl}/v1/messages`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-stream/model",
+      max_tokens: 32,
+      stream: true,
+      messages: [{ role: "user", content: "stream please" }],
+    }),
+  });
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.match(text, /event: message_start/);
+  assert.match(text, /event: message_stop/);
+  assert.equal(response.headers.get("content-type"), "text/event-stream");
+
+  const entry = fixture.server.routerContext.usage.recent(1).at(-1);
+  assert.equal(entry.apiFormat, "anthropic");
+  assert.equal(entry.stream, true);
+  assert.deepEqual(entry.tokens, {
+    inputTokens: 35,
+    outputTokens: 7,
+    totalTokens: 42,
+    cachedTokens: 10,
+  });
 });
