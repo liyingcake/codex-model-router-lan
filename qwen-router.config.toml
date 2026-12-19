@@ -1,0 +1,13 @@
+model = "deepseek-flash"
+model_provider = "codex_router_console"
+model_reasoning_effort = "high"
+model_catalog_json = "C:/Users/cake/Documents/ai考题/codex-model-router1.2-lan/models.router.json"
+web_search = "disabled"
+
+[model_providers.codex_router_console]
+name = "Codex Router Console"
+base_url = "http://127.0.0.2:8920/v1"
+wire_api = "responses"
+requires_openai_auth = false
+experimental_bearer_token = "local-router"
+supports_standalone_web_search = false

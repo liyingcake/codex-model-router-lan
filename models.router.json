@@ -1,0 +1,988 @@
+{
+  "models": [
+    {
+      "slug": "deepseek-flash",
+      "display_name": "DeepSeek-Flash",
+      "description": "DeepSeek Flash through the local router.",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 1,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "deepseek-v4-pro",
+      "display_name": "DeepSeek-V4-Pro",
+      "description": "DeepSeek V4 Pro through the local router.",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 2,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": false,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "qwen4-35b-a3b-basalt",
+      "display_name": "Qwen4-35B-A3B (Local)",
+      "description": "Local Qwen4 served by Basalt.",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 3,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 614400,
+      "max_context_window": 614400,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 552960,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "qwen4/qwen4-35b-a3b-custom-sc117-balanced-v3",
+      "display_name": "qwen4-35b-a3b-custom-sc117-balanced-v3",
+      "description": "qwen4-35b-a3b-custom-sc117-balanced-v3 via 本地Qwen4",
+      "default_reasoning_level": "none",
+      "supported_reasoning_levels": [
+        {
+          "effort": "none",
+          "description": "Disable additional reasoning"
+        },
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 4,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "wild/gpt-6.3-astra",
+      "display_name": "WildAI GPT-6.3 Astra",
+      "description": "Discovered from WildAI",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "xhigh",
+          "description": "Extra high reasoning depth"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 5,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "wild/gpt-6.1-sol",
+      "display_name": "wild-gpt-6.1-sol",
+      "description": "wild-gpt-6.1-sol via wild Ai",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "xhigh",
+          "description": "Extra high reasoning depth"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 6,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "codex/gpt-6.3-astra",
+      "display_name": "GPT-6.3 Astra",
+      "description": "Official OpenAI Responses API route",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "xhigh",
+          "description": "Extra high reasoning depth"
+        },
+        {
+          "effort": "max",
+          "description": "Maximum reasoning depth for difficult problems"
+        },
+        {
+          "effort": "ultra",
+          "description": "Ultra reasoning depth"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 7,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "codex/gpt-5.4",
+      "display_name": "GPT-5.4",
+      "description": "Official OpenAI Responses API route",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "effort": "xhigh",
+          "description": "Extra high reasoning depth"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 8,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "codex/gpt-image-2.6-flare",
+      "display_name": "gpt-image-2.6-flare",
+      "description": "Official OpenAI Images API model",
+      "default_reasoning_level": "none",
+      "supported_reasoning_levels": [
+        {
+          "effort": "none",
+          "description": "Disable additional reasoning"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 9,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "codex/gpt-image-2.6-sunburst",
+      "display_name": "gpt-image-2.6-sunburst",
+      "description": "Official OpenAI Images API model",
+      "default_reasoning_level": "none",
+      "supported_reasoning_levels": [
+        {
+          "effort": "none",
+          "description": "Disable additional reasoning"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 10,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": [
+        "image_generation"
+      ]
+    },
+    {
+      "slug": "lms/huihui-qwen3.8-27b-abliterated",
+      "display_name": "LM Studio Huihui Qwen3.8 27B Abliterated",
+      "description": "LM Studio Huihui Qwen3.8 27B Abliterated via LMS",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 11,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "lms/qwen3.8-27b-turbofcfusion",
+      "display_name": "LM Studio Qwen3.8 27B TurboFCFusion",
+      "description": "LM Studio Qwen3.8 27B TurboFCFusion via LMS",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 12,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": false,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "lms/qwen3.6-35b-a3b-claude-4.6-opus-reasoning-distilled",
+      "display_name": "LM Studio Qwen3.6 35B-A3B Claude Distilled",
+      "description": "LM Studio Qwen3.6 35B-A3B Claude Distilled via LMS",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 13,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": false,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "lms/qwen3.6-35b-a3b-uncensored-hauhaucs-aggressive",
+      "display_name": "LM Studio Qwen3.6 35B-A3B Uncensored HauhauCS",
+      "description": "LM Studio Qwen3.6 35B-A3B Uncensored HauhauCS via LMS",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 14,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "lms/inkling-2-mini-q4_k_xl",
+      "display_name": "LM Studio Inkling-2 Mini Q4_K_XL",
+      "description": "LM Studio Inkling-2 Mini Q4_K_XL via LMS",
+      "default_reasoning_level": "high",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 15,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "ollama/qwen36-35b-a3b",
+      "display_name": "Ollama Qwen3.6 35B-A3B",
+      "description": "Ollama Qwen3.6 35B-A3B via 本地Ollama",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "none",
+          "description": "Disable additional reasoning"
+        },
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 16,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "ollama/qwen3-vl:30b",
+      "display_name": "Ollama Qwen3-VL 30B",
+      "description": "Ollama Qwen3-VL 30B via 本地Ollama",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "none",
+          "description": "Disable additional reasoning"
+        },
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balanced speed and reasoning depth"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 17,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": true,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    },
+    {
+      "slug": "ollama/qwen2.5:3b",
+      "display_name": "Ollama Qwen2.5 3B",
+      "description": "Ollama Qwen2.5 3B via 本地Ollama",
+      "default_reasoning_level": "none",
+      "supported_reasoning_levels": [
+        {
+          "effort": "none",
+          "description": "Disable additional reasoning"
+        }
+      ],
+      "shell_type": "shell_command",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 18,
+      "support_verbosity": false,
+      "default_verbosity": null,
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": false,
+      "context_window": 1048576,
+      "max_context_window": 1048576,
+      "effective_context_window_percent": 95,
+      "auto_compact_token_limit": 943718,
+      "comp_hash": "codex-model-router",
+      "default_reasoning_summary": "none",
+      "input_modalities": [
+        "text"
+      ],
+      "supports_search_tool": false,
+      "use_responses_lite": false,
+      "supports_parallel_tool_calls": true,
+      "multi_agent_version": "v2",
+      "supports_reasoning_summaries": true,
+      "model_messages": {
+        "instructions_template": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results."
+      },
+      "base_instructions": "You are Codex, a coding agent. Work carefully in the user's workspace, use available tools when needed, and report verified results.",
+      "experimental_supported_tools": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "codex-model-router-console-lan",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node router.mjs",
+    "lan:start": "node lan-gateway.mjs",
+    "lan:key": "node lan-key.mjs",
+    "build:catalog": "node build-catalog.mjs",
+    "test": "node --test tests/router.test.mjs tests/lan-gateway.test.mjs tests/lan-controller.test.mjs tests/usage-device.test.mjs tests/identity.test.mjs",
+    "test:lan": "node --test tests/lan-gateway.test.mjs tests/lan-controller.test.mjs tests/usage-device.test.mjs"
+  }
+}

@@ -1,0 +1,15 @@
+# Replace the paths, address and token with values for the second computer.
+model = "deepseek-flash"
+model_provider = "lan_codex_router"
+model_reasoning_effort = "high"
+model_catalog_json = "C:/Users/REMOTE_USER/.codex/router-models.json"
+web_search = "disabled"
+
+[model_providers.lan_codex_router]
+name = "Codex Router LAN"
+base_url = "http://192.168.1.84:8895/v1"
+wire_api = "responses"
+requires_openai_auth = false
+experimental_bearer_token = "sk-cx-replace-with-a-LAN-gateway-key"
+supports_standalone_web_search = false
+

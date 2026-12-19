@@ -1,0 +1,11 @@
+# Runtime state, credentials and logs (never commit)
+/data/
+*.log
+*.pid
+
+# Local execution-ledger backups (may contain old config files with secrets)
+/ai-执行工单/backup/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

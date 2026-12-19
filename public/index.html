@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Codex Router Control</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="noise"></div>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">CR</div>
+        <div>
+          <div class="eyebrow">LOOPBACK MODEL CONTROL</div>
+          <h1>Codex Router <span>1.2.1 LAN</span></h1>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <div class="status-pill" id="service-status">
+          <span class="status-dot"></span>
+          <span>连接中</span>
+        </div>
+        <button class="icon-button" id="refresh-button" title="刷新">↻</button>
+      </div>
+    </header>
+
+    <div class="lan-remote-bar" id="lan-remote-bar" hidden>
+      <strong>外连 WebUI</strong>
+      <span id="lan-remote-mode">正在读取访问模式…</span>
+      <button class="small-button" id="lan-logout-button" type="button">退出外连</button>
+    </div>
+
+    <main>
+      <section class="hero panel">
+        <div>
+          <div class="eyebrow">ROUTER ENDPOINT</div>
+          <div class="endpoint-row">
+            <code id="base-url">http://127.0.0.2:8920/v1</code>
+            <button class="small-button" id="copy-endpoint">复制</button>
+          </div>
+          <p class="muted" id="runtime-meta">正在读取运行状态…</p>
+        </div>
+        <div class="hero-actions">
+          <a class="button secondary" href="/api/export" download="router-config.json">导出脱敏配置</a>
+          <button class="button primary" id="add-provider-button">＋ 添加供应商</button>
+        </div>
+      </section>
+
+      <section class="panel lan-panel" id="lan-panel">
+        <div class="panel-heading">
+          <div>
+            <div class="eyebrow">LAN ACCESS & EXTERNAL WEBUI</div>
+            <h3>局域网联网入口</h3>
+          </div>
+          <span class="status-pill" id="lan-status-pill">
+            <span class="status-dot"></span>
+            <span id="lan-status-text">读取中</span>
+          </span>
+        </div>
+        <div class="lan-summary">
+          <div>
+            <span class="muted">外连地址</span>
+            <code id="lan-webui-url">—</code>
+          </div>
+          <div>
+            <span class="muted">推理 API</span>
+            <code id="lan-api-url">—</code>
+          </div>
+          <div class="lan-actions" data-lan-write>
+            <button class="button primary" id="lan-start-button" type="button">启动联网</button>
+            <button class="button secondary" id="lan-restart-button" type="button">重启</button>
+            <button class="button secondary danger-outline" id="lan-stop-button" type="button">停止</button>
+          </div>
+        </div>
+        <div class="lan-settings" data-lan-write>
+          <label class="inline-check">
+            <input type="checkbox" id="lan-auto-start" />
+            <span>随主路由器自动启动</span>
+          </label>
+          <label>
+            <span>API 鉴权</span>
+            <select id="lan-auth-mode">
+              <option value="required">必须使用 API Key</option>
+              <option value="none">允许免鉴权</option>
+            </select>
+          </label>
+          <label>
+            <span>外连 WebUI</span>
+            <select id="lan-webui-access">
+              <option value="readonly">开启 · 只读</option>
+              <option value="full">开启 · 完整控制</option>
+              <option value="off">关闭</option>
+            </select>
+          </label>
+          <label>
+            <span>分设备日志</span>
+            <select id="lan-device-log-enabled">
+              <option value="on">记录设备日志 + 设备统计</option>
+              <option value="off">只记总日志，设备只留累计统计</option>
+            </select>
+          </label>
+          <div class="lan-route-visibility" id="lan-route-visibility">
+            <div class="lan-route-visibility-head">
+              <strong>向局域网入口展示的路由链路</strong>
+              <button class="mini-button" id="lan-route-select-all" type="button">全选</button>
+              <button class="mini-button" id="lan-route-clear-all" type="button">全不选</button>
+              <button class="mini-button" id="lan-route-invert" type="button">反选</button>
+              <span class="muted" id="lan-routes-summary">读取中…</span>
+            </div>
+            <div class="lan-route-options" id="lan-route-options">
+              <span class="muted">正在加载路由链路…</span>
+            </div>
+            <small class="muted">仅影响通过局域网网关打开的外连 WebUI「路由链路」展示；本机控制台、推理 API 与远端模型目录不受影响。</small>
+          </div>
+          <button class="button secondary" id="lan-save-settings" type="button">保存联网设置</button>
+        </div>
+        <div class="lan-key-row" data-lan-write>
+          <label>
+            <span>新增外连 Key 标签</span>
+            <input id="lan-key-label" placeholder="second-laptop" maxlength="64" />
+          </label>
+          <button class="button secondary" id="lan-create-key" type="button">＋ 创建 API Key</button>
+          <small class="muted">完整 Key 只显示一次。外连 Key 同时可用于推理和登录外连 WebUI。</small>
+        </div>
+        <div class="lan-key-list" id="lan-key-list"></div>
+        <p class="muted" id="lan-message"></p>
+      </section>
+
+      <section class="stats-grid" id="stats-grid">
+        <article class="stat-card">
+          <span>今日请求</span>
+          <strong id="stat-requests">—</strong>
+          <small id="stat-success">成功率 —</small>
+        </article>
+        <article class="stat-card accent">
+          <span>今日 Tokens</span>
+          <strong id="stat-tokens">—</strong>
+          <small id="stat-token-detail">输入 — · 输出 —</small>
+        </article>
+        <article class="stat-card">
+          <span>今日流量</span>
+          <strong id="stat-traffic">—</strong>
+          <small id="stat-traffic-detail">请求 — · 响应 —</small>
+        </article>
+        <article class="stat-card">
+          <span>平均延迟</span>
+          <strong id="stat-latency">—</strong>
+          <small id="stat-total">累计 — 次请求</small>
+        </article>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <div class="eyebrow">PROVIDERS & MODELS</div>
+          <h2>路由链路</h2>
+        </div>
+        <span class="count-badge" id="provider-count">0 家供应商</span>
+      </section>
+      <section class="provider-grid" id="provider-grid"></section>
+
+      <section class="section-heading">
+        <div>
+          <div class="eyebrow">CONNECTED DEVICES</div>
+          <h2>接入设备与用量</h2>
+        </div>
+        <span class="count-badge" id="device-count">0 台设备</span>
+      </section>
+      <section class="panel device-panel">
+        <p class="muted device-help">
+          设备通过独立外连 API Key 识别；手机或电脑打开外连 WebUI 后会登记 IP、浏览器和凭据标签。
+          缓存命中率按 <code>cached input tokens ÷ input tokens</code> 计算，未上报缓存的供应商显示为 0%。
+        </p>
+        <div class="device-list" id="device-list"></div>
+      </section>
+
+      <section class="lower-grid">
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">RECENT TRAFFIC</div>
+              <h3>总请求日志</h3>
+            </div>
+            <span class="muted">Token 来自上游 usage 字段</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>设备</th>
+                  <th>模型</th>
+                  <th>供应商</th>
+                  <th>状态</th>
+                  <th>输入 / 输出 / 缓存</th>
+                  <th>延迟</th>
+                </tr>
+              </thead>
+              <tbody id="request-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">PER-DEVICE REQUEST LOG</div>
+              <h3>设备请求日志</h3>
+            </div>
+            <select class="device-log-select" id="device-log-select">
+              <option value="">全部设备</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>设备</th>
+                  <th>提供商 / 模型</th>
+                  <th>状态</th>
+                  <th>输入 / 输出 / 缓存</th>
+                  <th>延迟</th>
+                </tr>
+              </thead>
+              <tbody id="device-log-body"></tbody>
+            </table>
+          </div>
+          <p class="muted device-log-note" id="device-log-note"></p>
+        </article>
+      </section>
+
+      <article class="panel terminal-panel live-events-panel">
+        <div class="panel-heading">
+          <div>
+            <div class="eyebrow">LIVE EVENTS</div>
+            <h3>实时事件终端</h3>
+          </div>
+          <div class="terminal-actions">
+            <label class="check-label">
+              <input type="checkbox" id="pause-logs" />
+              暂停
+            </label>
+            <button class="text-button" id="clear-logs">清屏</button>
+          </div>
+        </div>
+        <div class="terminal" id="terminal" aria-live="polite"></div>
+      </article>
+    </main>
+
+    <dialog id="provider-dialog">
+      <form method="dialog" id="provider-form">
+        <div class="dialog-heading">
+          <div>
+            <div class="eyebrow">PROVIDER PROFILE</div>
+            <h2 id="provider-dialog-title">添加供应商</h2>
+          </div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </div>
+        <input type="hidden" id="provider-original-id" />
+        <div class="form-grid">
+          <label>
+            <span>供应商 ID</span>
+            <input id="provider-id" required pattern="[A-Za-z0-9._-]+" placeholder="my-provider" />
+          </label>
+          <label>
+            <span>显示名称</span>
+            <input id="provider-name" required placeholder="My Provider" />
+          </label>
+          <label class="span-2">
+            <span>Base URL</span>
+            <input id="provider-base-url" required placeholder="https://api.example.com/v1" />
+            <small>只填 API 根地址，通常以 /v1 结尾。</small>
+          </label>
+          <label>
+            <span>协议</span>
+            <select id="provider-api-format">
+              <option value="responses">OpenAI Responses</option>
+              <option value="chat">Chat Completions</option>
+            </select>
+          </label>
+          <label>
+            <span>认证方式</span>
+            <select id="provider-auth-type">
+              <option value="bearer">Bearer API Key</option>
+              <option value="raw">Authorization 原值（不加 Bearer）</option>
+              <option value="none">无认证</option>
+            </select>
+          </label>
+          <label class="span-2">
+            <span>API Key</span>
+            <input id="provider-api-key" type="password" autocomplete="off" placeholder="留空则保持原值" />
+            <small>服务端保存，WebUI 永不回显明文。编辑时留空表示保留原 Key。</small>
+          </label>
+          <label class="inline-check span-2">
+            <input type="checkbox" id="provider-enabled" checked />
+            <span>启用此供应商</span>
+          </label>
+          <label class="inline-check span-2">
+            <input type="checkbox" id="provider-clear-key" />
+            <span>清除已保存的 API Key</span>
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button secondary" value="cancel" formnovalidate>取消</button>
+          <button class="button primary" type="submit" value="save">保存供应商</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="model-dialog">
+      <form method="dialog" id="model-form">
+        <div class="dialog-heading">
+          <div>
+            <div class="eyebrow">MODEL ROUTE</div>
+            <h2 id="model-dialog-title">添加模型</h2>
+          </div>
+          <button class="icon-button" value="cancel" formnovalidate>×</button>
+        </div>
+        <input type="hidden" id="model-provider-id" />
+        <input type="hidden" id="model-original-route-id" />
+        <div class="form-grid">
+          <label>
+            <span>上游模型 ID</span>
+            <input id="model-upstream-id" required placeholder="model-name" />
+          </label>
+          <label>
+            <span>Codex 路由 ID</span>
+            <input id="model-route-id" required placeholder="provider/model-name" />
+          </label>
+          <label>
+            <span>显示名称</span>
+            <input id="model-display-name" required placeholder="Model Name" />
+          </label>
+          <label>
+            <span>上下文窗口 <span class="context-mode-1m" id="model-context-1m-badge" hidden>1M 模式</span></span>
+            <input id="model-context-window" type="number" min="1024" step="1024" value="1048576" required />
+            <small>新增路由默认 1048576（1M）；保持 1M 即启用橙色下划线的 1M 模式标识。</small>
+          </label>
+          <label>
+            <span>输入能力</span>
+            <select id="model-input-modalities">
+              <option value="text">文本</option>
+              <option value="text,image" selected>文本 + 图片</option>
+            </select>
+            <small>新增模型默认允许文本 + 图片输入。</small>
+          </label>
+          <label class="span-2">
+            <span>可用思维等级</span>
+            <select id="model-reasoning-levels" multiple size="5">
+              <option value="none" selected>none</option>
+              <option value="minimal">minimal</option>
+              <option value="low" selected>low</option>
+              <option value="medium">medium</option>
+              <option value="high" selected>high</option>
+              <option value="xhigh" selected>xhigh</option>
+              <option value="max" selected>max</option>
+              <option value="ultra">ultra</option>
+            </select>
+            <small>新增模型默认选中 none / low / high / xhigh / max；按住 Ctrl 可多选。</small>
+          </label>
+          <label>
+            <span>默认思维等级</span>
+            <select id="model-default-reasoning"></select>
+          </label>
+          <label class="inline-check">
+            <input type="checkbox" id="model-enabled" checked />
+            <span>启用模型</span>
+          </label>
+          <label class="span-2">
+            <span>说明</span>
+            <textarea id="model-description" rows="2" placeholder="可选"></textarea>
+          </label>
+          <div class="span-2 capability-group">
+            <span>模型能力</span>
+            <div class="capability-options">
+              <label class="inline-check"><input type="checkbox" id="cap-chat" value="chat" checked /><span>文本 / Chat</span></label>
+              <label class="inline-check"><input type="checkbox" id="cap-image-generation" value="image_generation" /><span>图片生成</span></label>
+              <label class="inline-check"><input type="checkbox" id="cap-image-edit" value="image_edit" /><span>图片编辑</span></label>
+              <label class="inline-check"><input type="checkbox" id="cap-responses-image-tool" value="responses_image_tool" /><span>Responses 图片工具</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="button secondary" value="cancel" formnovalidate>取消</button>
+          <button class="button primary" type="submit" value="save">保存模型</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="discovery-dialog">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">MODEL DISCOVERY</div>
+          <h2 id="discovery-title">发现模型</h2>
+        </div>
+        <button class="icon-button" id="close-discovery">×</button>
+      </div>
+      <p class="muted" id="discovery-summary"></p>
+      <div class="discovery-list" id="discovery-list"></div>
+      <div class="dialog-actions">
+        <button class="button secondary" id="close-discovery-button">关闭</button>
+      </div>
+    </dialog>
+
+    <dialog id="test-dialog">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">CONNECTION TEST</div>
+          <h2 id="test-title">测试模型</h2>
+        </div>
+        <button class="icon-button" id="close-test">×</button>
+      </div>
+      <pre class="test-output" id="test-output">测试中…</pre>
+      <div class="dialog-actions">
+        <button class="button secondary" id="close-test-button">关闭</button>
+      </div>
+    </dialog>
+
+    <dialog id="lan-key-dialog">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">ONE-TIME EXTERNAL KEY</div>
+          <h2>外连 API Key</h2>
+        </div>
+        <button class="icon-button" id="close-lan-key" type="button">×</button>
+      </div>
+      <p class="muted">请立即保存。关闭后控制台不再显示完整 Key，只保留脱敏标识。</p>
+      <pre class="lan-key-secret" id="lan-key-secret"></pre>
+      <div class="dialog-actions">
+        <button class="button secondary" id="copy-lan-key" type="button">复制 Key</button>
+        <button class="button primary" id="close-lan-key-button" type="button">已保存</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

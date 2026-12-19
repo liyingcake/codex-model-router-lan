@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Codex Router LAN · 登录</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="noise"></div>
+    <main class="lan-login-shell">
+      <section class="panel lan-login-card">
+        <div class="brand-mark">CR</div>
+        <div class="eyebrow">CODEX ROUTER LAN</div>
+        <h1>外连控制台</h1>
+        <p class="muted">
+          输入主机本地控制台生成的 <code>sk-cx-…</code> 接入 Key。
+          登录成功后，本浏览器会在有限时间内持有只读或完整控制会话。
+        </p>
+        <form id="lan-login-form">
+          <label>
+            <span>API Key</span>
+            <input
+              id="lan-login-key"
+              type="password"
+              autocomplete="current-password"
+              placeholder="sk-cx-..."
+              required
+              autofocus
+            />
+          </label>
+          <button class="button primary" type="submit">进入外连 WebUI</button>
+        </form>
+        <div class="lan-login-status" id="lan-login-status" role="status"></div>
+        <small class="muted">
+          Key 只提交给本机路由器。当前入口使用局域网 HTTP，请仅在可信 Wi‑Fi 中使用。
+        </small>
+      </section>
+    </main>
+    <script>
+      const form = document.querySelector("#lan-login-form");
+      const keyInput = document.querySelector("#lan-login-key");
+      const status = document.querySelector("#lan-login-status");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        status.textContent = "正在验证…";
+        status.className = "lan-login-status";
+        try {
+          const response = await fetch("/lan/session", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ apiKey: keyInput.value.trim() }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result?.error?.message || "登录失败");
+          keyInput.value = "";
+          status.textContent = "验证成功，正在进入控制台…";
+          status.classList.add("success");
+          location.replace("/");
+        } catch (error) {
+          status.textContent = error.message;
+          status.classList.add("error");
+        }
+      });
+    </script>
+  </body>
+</html>
