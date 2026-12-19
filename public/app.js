@@ -391,7 +391,8 @@ function renderStats() {
 
 function providerCard(provider) {
   const models = provider.models || [];
-  const codexCompatible = provider.apiFormat === "responses";
+  const codexCompatible =
+    provider.apiFormat === "responses" || provider.apiFormat === "auto";
   const modelRows = models.length
     ? models
         .map(
@@ -445,9 +446,19 @@ function providerCard(provider) {
           <span class="badge ${provider.enabled ? "good" : "warn"}">${
             provider.enabled ? "ENABLED" : "DISABLED"
           }</span>
-          <span class="badge">${provider.apiFormat === "chat" ? "CHAT" : "RESPONSES"}</span>
+          <span class="badge">${
+            provider.apiFormat === "chat"
+              ? "CHAT"
+              : provider.apiFormat === "auto"
+                ? "AUTO"
+                : "RESPONSES"
+          }</span>
           <span class="badge ${codexCompatible ? "good" : ""}">${
-            codexCompatible ? "CODEX" : "CHAT CLIENT"
+            provider.apiFormat === "auto"
+              ? "CODEX + CHAT"
+              : codexCompatible
+                ? "CODEX"
+                : "CHAT CLIENT"
           }</span>
         </div>
       </div>

@@ -27,6 +27,11 @@ export const MODEL_CAPABILITIES = [
   "image_edit",
   "responses_image_tool",
 ];
+export const PROVIDER_API_FORMATS = Object.freeze([
+  "responses",
+  "chat",
+  "auto",
+]);
 
 const DEFAULT_SETTINGS = {
   host: "127.0.0.2",
@@ -143,7 +148,9 @@ function normalizeProvider(input) {
     throw new Error("Provider base URL must start with http:// or https://.");
   }
 
-  const apiFormat = input?.apiFormat === "chat" ? "chat" : "responses";
+  const apiFormat = PROVIDER_API_FORMATS.includes(input?.apiFormat)
+    ? input.apiFormat
+    : "responses";
   const authType = ["none", "bearer", "raw"].includes(input?.authType)
     ? input.authType
     : "bearer";

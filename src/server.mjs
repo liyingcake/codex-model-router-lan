@@ -154,7 +154,9 @@ function publicModel(model, created) {
     owned_by: model.providerName,
     provider_id: model.providerId,
     display_name: model.displayName,
-    codex_compatible: model.providerApiFormat === "responses",
+    codex_compatible:
+      model.providerApiFormat === "responses" ||
+      model.providerApiFormat === "auto",
     meta: {
       n_ctx: model.contextWindow,
       input_modalities: model.inputModalities,
@@ -164,6 +166,13 @@ function publicModel(model, created) {
 
 function endpointForFormat(format) {
   return format === "chat" ? "/chat/completions" : "/responses";
+}
+
+function formatForEndpoint(pathname) {
+  const suffix = String(pathname || "").replace(/^\/v1/, "");
+  if (suffix === "/chat/completions") return "chat";
+  if (suffix === "/responses") return "responses";
+  return null;
 }
 
 function parseDiscoveredModels(payload) {
@@ -253,8 +262,13 @@ function replaceBufferRange(source, start, end, replacement) {
   ]);
 }
 
-function modelTestRequest(provider, model, reasoningEffort) {
-  if (provider.apiFormat === "chat") {
+function modelTestRequest(
+  provider,
+  model,
+  reasoningEffort,
+  format = provider.apiFormat,
+) {
+  if (format === "chat") {
     return {
       path: "/chat/completions",
       body: {
@@ -538,66 +552,108 @@ export function createRouterServer(options = {}) {
       );
     }
 
-    const test = modelTestRequest(provider, model, reasoningEffort);
-    const requestText = JSON.stringify(test.body);
-    const started = Date.now();
+    const formats =
+      provider.apiFormat === "auto"
+        ? ["responses", "chat"]
+        : [provider.apiFormat];
+    const attempts = [];
+    let chosen = null;
+    let transportError = null;
 
-    let response;
-    try {
-      response = await fetchUpstream(`${provider.baseUrl}${test.path}`, {
+    for (const format of formats) {
+      const test = modelTestRequest(provider, model, reasoningEffort, format);
+      const requestText = JSON.stringify(test.body);
+      const started = Date.now();
+
+      let response;
+      try {
+        response = await fetchUpstream(`${provider.baseUrl}${test.path}`, {
+          method: "POST",
+          headers: providerHeaders(provider),
+          body: requestText,
+          signal: AbortSignal.timeout(75_000),
+        }, proxyUrl);
+      } catch (error) {
+        transportError = error;
+        continue;
+      }
+
+      const responseText = await response.text();
+      const contentType = response.headers.get("content-type") || "";
+      const tokens = extractUsage(responseText, contentType);
+      const latencyMs = Date.now() - started;
+      const entry = usage.record({
+        kind: "test",
+        routeId: model.routeId,
+        model: model.upstreamId,
+        providerId: provider.id,
+        providerName: provider.name,
         method: "POST",
-        headers: providerHeaders(provider),
-        body: requestText,
-        signal: AbortSignal.timeout(75_000),
-      }, proxyUrl);
-    } catch (error) {
+        path: `/admin/providers/${provider.id}/test`,
+        status: response.status,
+        latencyMs,
+        requestBytes: Buffer.byteLength(requestText),
+        responseBytes: Buffer.byteLength(responseText),
+        stream: false,
+        tokens,
+        apiFormat: format,
+        error: response.ok ? null : responseText.slice(0, 500),
+      });
+      events.log(
+        response.ok ? "success" : "error",
+        `${provider.name} / ${model.routeId} 测试 ${response.status}${
+          provider.apiFormat === "auto" ? ` (${format})` : ""
+        }`,
+        {
+          requestId: entry.id,
+          providerId: provider.id,
+          routeId: model.routeId,
+          latencyMs,
+          reasoningEffort,
+          tokens,
+          apiFormat: format,
+        },
+      );
+
+      const result = {
+        ok: response.ok,
+        status: response.status,
+        providerId: provider.id,
+        routeId: model.routeId,
+        upstreamId: model.upstreamId,
+        apiFormat: format,
+        latencyMs,
+        tokens,
+        preview: extractPreview(responseText, contentType),
+        error: response.ok ? null : responseText.slice(0, 1_500),
+      };
+      attempts.push({
+        apiFormat: format,
+        ok: result.ok,
+        status: result.status,
+        latencyMs: result.latencyMs,
+        error: result.error,
+      });
+      if (result.ok) {
+        chosen = result;
+        break;
+      }
+      chosen ||= result;
+    }
+
+    if (!chosen) {
+      const message = transportError?.message || "no response";
       recordAdminFailure(
         `/admin/providers/${provider.id}/test`,
         502,
-        `Provider test failed: ${error.message}`,
+        `Provider test failed: ${message}`,
       );
-      return sendError(res, 502, `Could not reach ${provider.name}: ${error.message}`);
+      return sendError(res, 502, `Could not reach ${provider.name}: ${message}`);
     }
 
-    const responseText = await response.text();
-    const contentType = response.headers.get("content-type") || "";
-    const tokens = extractUsage(responseText, contentType);
-    const latencyMs = Date.now() - started;
-    const entry = usage.record({
-      kind: "test",
-      routeId: model.routeId,
-      model: model.upstreamId,
-      providerId: provider.id,
-      providerName: provider.name,
-      method: "POST",
-      path: `/admin/providers/${provider.id}/test`,
-      status: response.status,
-      latencyMs,
-      requestBytes: Buffer.byteLength(requestText),
-      responseBytes: Buffer.byteLength(responseText),
-      stream: false,
-      tokens,
-      error: response.ok ? null : responseText.slice(0, 500),
-    });
-    events.log(response.ok ? "success" : "error", `${provider.name} / ${model.routeId} 测试 ${response.status}`, {
-      requestId: entry.id,
-      providerId: provider.id,
-      routeId: model.routeId,
-      latencyMs,
-      reasoningEffort,
-      tokens,
-    });
-
     return sendJson(res, 200, {
-      ok: response.ok,
-      status: response.status,
-      providerId: provider.id,
-      routeId: model.routeId,
-      upstreamId: model.upstreamId,
-      latencyMs,
-      tokens,
-      preview: extractPreview(responseText, contentType),
-      error: response.ok ? null : responseText.slice(0, 1_500),
+      ...chosen,
+      ...(provider.apiFormat === "auto" ? { attempts } : {}),
     });
   }
 
@@ -881,7 +937,10 @@ export function createRouterServer(options = {}) {
       });
     }
 
-    const requiredPath = endpointForFormat(provider.apiFormat);
+    const requestFormat = formatForEndpoint(pathname);
+    const effectiveFormat =
+      provider.apiFormat === "auto" ? requestFormat : provider.apiFormat;
+    const requiredPath = endpointForFormat(effectiveFormat);
     if (pathname.replace(/^\/v1/, "") !== requiredPath) {
       return sendJson(res, 409, {
         error: {
@@ -908,7 +967,7 @@ export function createRouterServer(options = {}) {
       routeId: model.routeId,
       providerId: provider.id,
       upstreamId: model.upstreamId,
-      apiFormat: provider.apiFormat,
+      apiFormat: effectiveFormat,
     });
     payload = prepared.payload;
     const compat = prepared.meta;
@@ -927,6 +986,7 @@ export function createRouterServer(options = {}) {
       routeId: model.routeId,
       providerId: provider.id,
       stream: Boolean(payload.stream),
+      apiFormat: effectiveFormat,
     });
 
     const abortController = new AbortController();
@@ -937,7 +997,7 @@ export function createRouterServer(options = {}) {
     let upstream;
     try {
       upstream = await fetchUpstream(
-        `${provider.baseUrl}${endpointForFormat(provider.apiFormat)}`,
+        `${provider.baseUrl}${endpointForFormat(effectiveFormat)}`,
         {
           method: "POST",
           headers,
@@ -962,12 +1022,14 @@ export function createRouterServer(options = {}) {
         requestBytes: bodyBuffer.length,
         responseBytes: 0,
         stream: Boolean(payload.stream),
+        apiFormat: effectiveFormat,
         error: error.message,
       }, { device });
       events.log("error", `${model.routeId} → ${provider.name}: ${error.message}`, {
         requestId,
         routeId: model.routeId,
         providerId: provider.id,
+        apiFormat: effectiveFormat,
       });
       if (!res.headersSent) {
         return sendJson(res, 502, {
@@ -1036,6 +1098,8 @@ export function createRouterServer(options = {}) {
       responseBytes: capture.getBytes(),
       stream: Boolean(payload.stream),
       tokens,
+      apiFormat: effectiveFormat,
+      providerApiFormat: provider.apiFormat,
       error: streamError?.message || null,
       compat,
       responseId:
@@ -1056,6 +1120,8 @@ export function createRouterServer(options = {}) {
         latencyMs,
         tokens,
         responseBytes: capture.getBytes(),
+        apiFormat: effectiveFormat,
+        providerApiFormat: provider.apiFormat,
       },
     );
   }

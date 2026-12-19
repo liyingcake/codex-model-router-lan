@@ -111,7 +111,7 @@ codex-model-router1.1\router.stderr.log  后台进程错误日志
 - 最近请求表。
 - SSE 实时日志终端，支持暂停和清屏。
 - 添加、编辑、删除供应商。
-- 保存 Base URL、Responses/Chat 协议、认证方式和 API Key。
+- 保存 Base URL、协议（Responses / Chat Completions / 自动自适应）、认证方式和 API Key。
 - 自动发现供应商 `/models`。
 - 手动添加模型、Codex 路由 ID、上游模型 ID、上下文和图片能力。
 - 对单个模型执行基础连接测试。
@@ -124,7 +124,7 @@ codex-model-router1.1\router.stderr.log  后台进程错误日志
 ```text
 供应商 ID：自定义字母、数字、点、下划线或连字符
 Base URL：https://api.example.com/v1
-协议：OpenAI Responses 或 Chat Completions
+协议：OpenAI Responses、Chat Completions 或 自动自适应（按请求入口）
 认证：Bearer API Key、Authorization 原值或无认证
 API Key：只提交给本机控制面保存
 ```
@@ -212,6 +212,10 @@ curl.exe -X POST http://127.0.0.2:8920/v1/images/edits `
 
 - `Responses` 模型可用于 Codex，`/v1/responses` 直接透传。
 - `Chat Completions` 模型可用于 `/v1/chat/completions` 客户端和基础测试。
+- `自动自适应` 供应商同时接受 `/v1/responses` 与 `/v1/chat/completions`：
+  客户端用哪个入口，就按同一种协议转发到上游对应端点
+  （`/responses` 或 `/chat/completions`）。上游需要支持对应端点；
+  路由器不做 Responses 与 Chat Completions 之间的协议转换。
 - 1.1 暂不把 Chat Completions 协议转换成 Codex 所需的 Responses 协议。
 - 因此希望模型出现在 Codex 中时，供应商应提供 Responses 兼容接口。
 

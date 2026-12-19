@@ -1128,3 +1128,349 @@ test("rewrites Qwen tool_search SSE into Codex-native tool_search_call events", 
   assert.equal(forwarded.tools[0].type, "function");
   assert.equal(forwarded.tools[0].name, "tool_search");
 });
+
+async function addProtocolProvider(fixture, { id, apiFormat }) {
+  return fetch(`${fixture.baseUrl}/api/providers`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      id,
+      name: `Provider ${id}`,
+      baseUrl: `${fixture.deepseekUrl}/v1`,
+      apiFormat,
+      authType: "bearer",
+      apiKey: "protocol-test-secret",
+      enabled: true,
+      models: [
+        {
+          upstreamId: "auto-model",
+          routeId: `${id}/model`,
+          displayName: "Protocol Test Model",
+          contextWindow: 131072,
+          inputModalities: ["text"],
+        },
+      ],
+    }),
+  });
+}
+
+test("auto protocol forwards each client endpoint to the matching upstream protocol", async (t) => {
+  const fixture = await createFixture(t);
+  const page = await (await fetch(`${fixture.baseUrl}/`)).text();
+  const responsesOption = page.indexOf('<option value="responses">');
+  const chatOption = page.indexOf('<option value="chat">');
+  const autoOption = page.indexOf('<option value="auto">');
+  assert.ok(responsesOption > 0 && chatOption > responsesOption);
+  assert.ok(autoOption > chatOption, "auto must be the third protocol option");
+
+  const created = await addProtocolProvider(fixture, {
+    id: "auto-provider",
+    apiFormat: "auto",
+  });
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  assert.equal(createdBody.provider.apiFormat, "auto");
+
+  const persisted = JSON.parse(
+    fs.readFileSync(
+      path.join(fixture.tempDir, "data", "config.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(
+    persisted.providers.find((provider) => provider.id === "auto-provider")
+      .apiFormat,
+    "auto",
+  );
+  const state = await (await fetch(`${fixture.baseUrl}/api/state`)).json();
+  assert.equal(
+    state.providers.find((provider) => provider.id === "auto-provider")
+      .apiFormat,
+    "auto",
+  );
+  const listed = (await (await fetch(`${fixture.baseUrl}/v1/models`)).json())
+    .data.find((model) => model.id === "auto-provider/model");
+  assert.equal(listed.codex_compatible, true);
+
+  const responsesResponse = await fetch(`${fixture.baseUrl}/v1/responses`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "auto-provider/model",
+      input: "hello from responses",
+      stream: false,
+    }),
+  });
+  assert.equal(responsesResponse.status, 200);
+  await responsesResponse.text();
+  let forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.url, "/v1/responses");
+  assert.equal(forwarded.body.model, "auto-model");
+  assert.equal(forwarded.body.input, "hello from responses");
+  let lastUsage = fixture.server.routerContext.usage.recent(1).at(-1);
+  assert.equal(lastUsage.apiFormat, "responses");
+  assert.equal(lastUsage.providerApiFormat, "auto");
+
+  const chatResponse = await fetch(
+    `${fixture.baseUrl}/v1/chat/completions`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "auto-provider/model",
+        messages: [{ role: "user", content: "hello from chat" }],
+        stream: false,
+      }),
+    },
+  );
+  assert.equal(chatResponse.status, 200);
+  await chatResponse.text();
+  forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.url, "/v1/chat/completions");
+  assert.equal(forwarded.body.model, "auto-model");
+  assert.deepEqual(forwarded.body.messages, [
+    { role: "user", content: "hello from chat" },
+  ]);
+  assert.equal(forwarded.body.input, undefined);
+  lastUsage = fixture.server.routerContext.usage.recent(1).at(-1);
+  assert.equal(lastUsage.path, "/v1/chat/completions");
+  assert.equal(lastUsage.apiFormat, "chat");
+  assert.equal(lastUsage.providerApiFormat, "auto");
+  assert.equal(fixture.requests.length, 2);
+
+  const tested = await (
+    await fetch(`${fixture.baseUrl}/api/providers/auto-provider/test`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ routeId: "auto-provider/model" }),
+    })
+  ).json();
+  assert.equal(tested.ok, true);
+  assert.equal(tested.apiFormat, "responses");
+  assert.deepEqual(
+    tested.attempts.map((attempt) => attempt.apiFormat),
+    ["responses"],
+  );
+  assert.equal(fixture.requests.at(-1).url, "/v1/responses");
+});
+
+test("fixed protocol providers keep rejecting the mismatched endpoint", async (t) => {
+  const fixture = await createFixture(t);
+  const createdChat = await addProtocolProvider(fixture, {
+    id: "fixed-chat",
+    apiFormat: "chat",
+  });
+  assert.equal(createdChat.status, 201);
+
+  const before = fixture.requests.length;
+  const chatProviderOnResponses = await fetch(
+    `${fixture.baseUrl}/v1/responses`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "fixed-chat/model",
+        input: "wrong endpoint",
+      }),
+    },
+  );
+  assert.equal(chatProviderOnResponses.status, 409);
+  const chatMismatch = await chatProviderOnResponses.json();
+  assert.equal(chatMismatch.error.type, "provider_format_mismatch");
+  assert.match(
+    chatMismatch.error.message,
+    /Chat Completions provider format/,
+  );
+  assert.equal(fixture.requests.length, before);
+
+  const chatOk = await fetch(`${fixture.baseUrl}/v1/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "fixed-chat/model",
+      messages: [{ role: "user", content: "hello" }],
+    }),
+  });
+  assert.equal(chatOk.status, 200);
+  await chatOk.text();
+  assert.equal(fixture.requests.at(-1).url, "/v1/chat/completions");
+
+  const responsesProviderOnChat = await fetch(
+    `${fixture.baseUrl}/v1/chat/completions`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "qwen4-35b-a3b-basalt",
+        messages: [{ role: "user", content: "hello" }],
+      }),
+    },
+  );
+  assert.equal(responsesProviderOnChat.status, 409);
+  const responsesMismatch = await responsesProviderOnChat.json();
+  assert.equal(responsesMismatch.error.type, "provider_format_mismatch");
+  assert.match(
+    responsesMismatch.error.message,
+    /Responses provider format/,
+  );
+});
+
+test("auto protocol model test falls back to Chat Completions when Responses is unsupported", async (t) => {
+  const fixture = await createFixture(
+    t,
+    async (req, res, provider, body) => {
+      if (req.url === "/v1/responses") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            error: { message: "responses endpoint is not supported" },
+          }),
+        );
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          id: "chatcmpl-test",
+          object: "chat.completion",
+          model: body.model,
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "ROUTER_TEST_OK" },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 9, completion_tokens: 3, total_tokens: 12 },
+        }),
+      );
+    },
+  );
+  const created = await addProtocolProvider(fixture, {
+    id: "auto-chat",
+    apiFormat: "auto",
+  });
+  assert.equal(created.status, 201);
+
+  const result = await (
+    await fetch(`${fixture.baseUrl}/api/providers/auto-chat/test`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ routeId: "auto-chat/model" }),
+    })
+  ).json();
+  assert.equal(result.ok, true);
+  assert.equal(result.apiFormat, "chat");
+  assert.equal(result.status, 200);
+  assert.equal(result.tokens.totalTokens, 12);
+  assert.deepEqual(
+    result.attempts.map((attempt) => attempt.apiFormat),
+    ["responses", "chat"],
+  );
+  assert.deepEqual(
+    result.attempts.map((attempt) => attempt.status),
+    [404, 200],
+  );
+  assert.deepEqual(
+    result.attempts.map((attempt) => attempt.ok),
+    [false, true],
+  );
+  assert.deepEqual(
+    fixture.requests.map((request) => request.url),
+    ["/v1/responses", "/v1/chat/completions"],
+  );
+  assert.match(
+    JSON.stringify(fixture.requests.at(-1).body.messages),
+    /ROUTER_TEST_OK/,
+  );
+});
+
+test("provider protocol normalization accepts auto and keeps the legacy fallback", async (t) => {
+  const fixture = await createFixture(t);
+  const { store } = fixture.server.routerContext;
+  const auto = store.addProvider({
+    id: "auto-one",
+    name: "Auto One",
+    baseUrl: "http://127.0.0.1:1/v1",
+    apiFormat: "auto",
+  });
+  assert.equal(auto.apiFormat, "auto");
+
+  const unknown = store.addProvider({
+    id: "unknown-one",
+    name: "Unknown One",
+    baseUrl: "http://127.0.0.1:1/v1",
+    apiFormat: "something-else",
+  });
+  assert.equal(unknown.apiFormat, "responses");
+  assert.equal(
+    store.updateProvider("unknown-one", { apiFormat: "auto" }).apiFormat,
+    "auto",
+  );
+});
+
+test("auto protocol keeps Qwen Responses compatibility and leaves chat payloads untouched", async (t) => {
+  const fixture = await createFixture(t);
+  const updated = await fetch(`${fixture.baseUrl}/api/providers/qwen4`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ apiFormat: "auto" }),
+  });
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json()).provider.apiFormat, "auto");
+
+  const toolSearch = {
+    type: "tool_search",
+    execution: "client",
+    description: "Search deferred tools.",
+    parameters: {
+      type: "object",
+      properties: { query: { type: "string" } },
+      required: ["query"],
+    },
+  };
+  let response = await fetch(`${fixture.baseUrl}/v1/responses`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "qwen4-35b-a3b-basalt",
+      stream: false,
+      input: "find tool_search",
+      tools: [toolSearch],
+    }),
+  });
+  assert.equal(response.status, 200);
+  await response.text();
+  let forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.url, "/v1/responses");
+  assert.equal(
+    forwarded.body.tools.some((tool) => tool.type === "tool_search"),
+    false,
+  );
+  assert.ok(
+    forwarded.body.tools.some(
+      (tool) => tool.type === "function" && tool.name === "tool_search",
+    ),
+  );
+  const lastUsage = fixture.server.routerContext.usage.recent(1).at(-1);
+  assert.equal(lastUsage.apiFormat, "responses");
+  assert.equal(lastUsage.compat.adaptedToolSearch, true);
+
+  const chatBody = {
+    model: "qwen4-35b-a3b-basalt",
+    stream: false,
+    messages: [{ role: "user", content: "plain chat" }],
+    tools: [toolSearch],
+  };
+  response = await fetch(`${fixture.baseUrl}/v1/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(chatBody),
+  });
+  assert.equal(response.status, 200);
+  await response.text();
+  forwarded = fixture.requests.at(-1);
+  assert.equal(forwarded.url, "/v1/chat/completions");
+  assert.deepEqual(forwarded.body.tools, [toolSearch]);
+  assert.deepEqual(forwarded.body.messages, chatBody.messages);
+});
